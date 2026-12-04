@@ -244,7 +244,43 @@
     display: flex; align-items: center; gap: 8px;
   }
 
+  /* ÁRVORE DE NATAL */
+  .arvore-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .arvore-semanas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--border); }
+  .arvore-semana { padding: 14px 16px; border-right: 1px solid var(--border); position: relative; }
+  .arvore-semana:last-child { border-right: none; }
+  .arvore-semana.atingida-3 { background: #F0FAF4; }
+  .arvore-semana.atingida-1 { background: #FEFBF0; }
+  .arvore-semana.nao-atingida { background: var(--bg); }
+  .arvore-semana.futura { background: var(--card); }
+  .arvore-emoji { font-size: 22px; margin-bottom: 6px; }
+  .arvore-semana-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); margin-bottom: 2px; }
+  .arvore-periodo { font-size: 10px; color: var(--text3); margin-bottom: 8px; }
+  .arvore-realizado { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); letter-spacing: -0.02em; margin-bottom: 4px; }
+  .arvore-metas { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+  .arvore-meta-row { display: flex; justify-content: space-between; font-size: 11px; }
+  .arvore-meta-row .label { color: var(--text3); }
+  .arvore-meta-row .val { font-weight: 500; }
+  .arvore-meta-row.ok .val { color: var(--green); }
+  .arvore-meta-row.miss .val { color: var(--text3); }
+  .arvore-premio { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; margin-top: 4px; }
+  .arvore-premio.p100 { background: var(--green-bg); color: var(--green); }
+  .arvore-premio.p50  { background: var(--amber-bg); color: var(--amber); }
+  .arvore-premio.p0   { background: var(--red-bg);   color: var(--red); }
+  .arvore-premio.pf   { background: var(--accent-bg); color: var(--text3); }
+  .arvore-total { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .arvore-total-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); }
+  .arvore-total-val { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--green); letter-spacing: -0.02em; }
+  .arvore-total-max { font-size: 12px; color: var(--text3); margin-left: 6px; }
+  .arvore-progresso { display: flex; gap: 6px; align-items: center; }
+  .arvore-bolinha { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border); }
+  .arvore-bolinha.earned { border-color: var(--green); background: var(--green); }
+  .arvore-bolinha.half   { border-color: var(--amber); background: var(--amber); }
+  @media (max-width: 640px) { .arvore-semanas { grid-template-columns: 1fr 1fr; } }
+
   @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes brilhoAnim { from { opacity:0.5; } to { opacity:1; } }
+  @keyframes popIn { 0%{transform:scale(0.7);opacity:0} 60%{transform:scale(1.1)} 100%{transform:scale(1);opacity:1} }
 
   @media (max-width: 640px) {
     .meta-cards, .stefani-row, .needed-grid { grid-template-columns: 1fr; }
@@ -421,6 +457,168 @@
   <div class="section-title">Atendimento Online · Stéfani</div>
   <div class="stefani-row" id="stefaniCards"></div>
 
+  <!-- ÁRVORE DE NATAL -->
+  <div class="section-title">🎄 Corrida da Árvore — Bônus Semanal</div>
+  <div class="arvore-card">
+    <div class="panel-header" style="justify-content:space-between;">
+      <span>🎄 A cada semana com meta atingida: <strong>+R$ 100</strong> (Nível 3) ou <strong>+R$ 50</strong> (Nível 1 ou 2)</span>
+    </div>
+    <div class="arvore-semanas" id="arvoreSemanas"></div>
+    <div class="arvore-total">
+      <div>
+        <div class="arvore-total-label">Bônus acumulado</div>
+        <div style="display:flex;align-items:baseline;gap:4px;">
+          <span class="arvore-total-val" id="arvoreTotal">R$ 0</span>
+          <span class="arvore-total-max">de R$ 400 possíveis</span>
+        </div>
+      </div>
+      <div id="arvoreBolinhas" class="arvore-progresso"></div>
+    </div>
+  </div>
+
+  <!-- ÁRVORE SVG VISUAL -->
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;">
+    <div class="panel-header">🎨 Árvore de Natal — pinte conforme as metas</div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:32px;padding:28px 24px;">
+
+      <!-- SVG DA ÁRVORE -->
+      <div style="position:relative;flex-shrink:0;">
+        <svg id="arvoreSVG" width="240" height="320" viewBox="0 0 240 320" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="sombra" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(0,0,0,0.12)"/>
+            </filter>
+            <filter id="brilhoFiltro">
+              <feGaussianBlur stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- BASE / CHÃO -->
+          <ellipse cx="120" cy="298" rx="52" ry="8" fill="#E8E5DE" id="svgBase"/>
+
+          <!-- TRONCO S1 -->
+          <g id="svgTronco" filter="url(#sombra)">
+            <path d="M103,248 Q100,268 98,282 Q109,286 120,286 Q131,286 142,282 Q140,268 137,248 Z"
+              fill="none" stroke="#C8C4B8" stroke-width="2" stroke-linejoin="round" id="svgTroncoFill"/>
+          </g>
+
+          <!-- CAMADA 3 — saia grande S2 (copa) -->
+          <g id="svgCopa" filter="url(#sombra)">
+            <path d="M120,148
+              Q130,155 145,158 Q158,161 168,168
+              Q163,172 155,173 Q162,176 170,182
+              Q155,183 143,180 Q148,186 152,192
+              Q136,190 120,194
+              Q104,190 88,192
+              Q92,186 97,180
+              Q85,183 70,182
+              Q78,176 85,173
+              Q77,172 72,168
+              Q82,161 95,158 Q110,155 120,148 Z"
+              fill="none" stroke="#C8C4B8" stroke-width="2" stroke-linejoin="round" id="svgCopaFill"/>
+            <!-- neve borda inferior -->
+            <path d="M70,182 Q85,178 100,181 Q110,183 120,182 Q130,183 140,181 Q155,178 170,182"
+              fill="none" stroke="#E8E5DE" stroke-width="3" stroke-linecap="round" id="svgCopaNeve"/>
+          </g>
+
+          <!-- CAMADA 2 — saia média S2 -->
+          <g id="svgSaia2" filter="url(#sombra)">
+            <path d="M120,96
+              Q132,104 148,107 Q161,110 172,118
+              Q166,122 157,123 Q164,127 173,133
+              Q157,135 143,131 Q149,138 153,145
+              Q136,142 120,146
+              Q104,142 87,145
+              Q91,138 97,131
+              Q83,135 67,133
+              Q76,127 83,123
+              Q74,122 68,118
+              Q79,110 92,107 Q108,104 120,96 Z"
+              fill="none" stroke="#C8C4B8" stroke-width="2" stroke-linejoin="round" id="svgSaia2Fill"/>
+            <path d="M68,133 Q83,129 100,132 Q110,134 120,133 Q130,134 140,132 Q157,129 173,133"
+              fill="none" stroke="#E8E5DE" stroke-width="3" stroke-linecap="round" id="svgSaia2Neve"/>
+          </g>
+
+          <!-- CAMADA 1 — pontinha do topo S2 -->
+          <g id="svgPonta" filter="url(#sombra)">
+            <path d="M120,52
+              Q127,62 138,66 Q148,70 155,78
+              Q149,82 140,82 Q147,86 154,92
+              Q140,94 128,90 Q132,97 134,103
+              Q127,100 120,101
+              Q113,100 106,103
+              Q108,97 112,90
+              Q100,94 86,92
+              Q93,86 100,82
+              Q91,82 85,78
+              Q92,70 102,66 Q113,62 120,52 Z"
+              fill="none" stroke="#C8C4B8" stroke-width="2" stroke-linejoin="round" id="svgPontaFill"/>
+            <path d="M86,92 Q100,88 110,91 Q115,92 120,91 Q125,92 130,91 Q140,88 154,92"
+              fill="none" stroke="#E8E5DE" stroke-width="3" stroke-linecap="round" id="svgPontaNeve"/>
+          </g>
+
+          <!-- BOLAS S3 — espalhadas pelas camadas -->
+          <g id="svgBolas">
+            <!-- camada 1 -->
+            <circle cx="108" cy="85"  r="5.5" fill="none" stroke="#C8C4B8" stroke-width="1.8" id="svgBola1"/>
+            <circle cx="132" cy="85"  r="5.5" fill="none" stroke="#C8C4B8" stroke-width="1.8" id="svgBola2"/>
+            <!-- camada 2 -->
+            <circle cx="94"  cy="130" r="5.5" fill="none" stroke="#C8C4B8" stroke-width="1.8" id="svgBola3"/>
+            <circle cx="120" cy="126" r="5.5" fill="none" stroke="#C8C4B8" stroke-width="1.8" id="svgBola4"/>
+            <circle cx="146" cy="130" r="5.5" fill="none" stroke="#C8C4B8" stroke-width="1.8" id="svgBola5"/>
+            <!-- camada 3 -->
+            <circle cx="84"  cy="178" r="5.5" fill="none" stroke="#C8C4B8" stroke-width="1.8" id="svgBola6"/>
+            <circle cx="107" cy="181" r="5.5" fill="none" stroke="#C8C4B8" stroke-width="1.8" id="svgBola7"/>
+            <circle cx="133" cy="181" r="5.5" fill="none" stroke="#C8C4B8" stroke-width="1.8" id="svgBola8"/>
+            <circle cx="156" cy="178" r="5.5" fill="none" stroke="#C8C4B8" stroke-width="1.8" id="svgBola9"/>
+          </g>
+
+          <!-- ESTRELA S4 -->
+          <g id="svgEstrela" filter="url(#sombra)">
+            <path d="M120,8 L124.5,20.5 L138,20.5 L127.3,28.3 L131.8,40.8 L120,33 L108.2,40.8 L112.7,28.3 L102,20.5 L115.5,20.5 Z"
+              fill="none" stroke="#C8C4B8" stroke-width="2" stroke-linejoin="round" id="svgEstrelaFill"/>
+            <!-- brilhinhos -->
+            <line x1="120" y1="4"  x2="120" y2="1"  stroke="#D8D5CC" stroke-width="1.5" stroke-linecap="round" id="svgBrilho1"/>
+            <line x1="134" y1="12" x2="136" y2="10" stroke="#D8D5CC" stroke-width="1.5" stroke-linecap="round" id="svgBrilho2"/>
+            <line x1="106" y1="12" x2="104" y2="10" stroke="#D8D5CC" stroke-width="1.5" stroke-linecap="round" id="svgBrilho3"/>
+          </g>
+
+          <!-- LABEL S1 no tronco -->
+          <text x="120" y="270" text-anchor="middle" font-size="9" fill="#B0ADA6" font-family="DM Sans, sans-serif" font-weight="600" id="svgTroncoLabel">S1</text>
+        </svg>
+        <!-- Brilho animado (aparece quando tudo atingido) -->
+        <div id="svgBrilho" style="display:none;position:absolute;inset:0;pointer-events:none;border-radius:12px;background:radial-gradient(ellipse at 50% 55%, rgba(255,215,0,0.22) 0%, transparent 70%);animation:brilhoAnim 2s ease-in-out infinite alternate;"></div>
+      </div>
+
+      <!-- LEGENDA -->
+      <div style="display:flex;flex-direction:column;gap:14px;min-width:160px;">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:4px;">Legenda</div>
+        <div id="legendaS1" style="display:flex;align-items:center;gap:10px;">
+          <div style="width:16px;height:16px;border-radius:3px;background:#D8D5CC;border:1px solid #C8C4B8;flex-shrink:0;" id="legendaS1Cor"></div>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">S1 · Tronco</div><div style="font-size:11px;color:var(--text3);">01–08/12 · marrom</div></div>
+        </div>
+        <div id="legendaS2" style="display:flex;align-items:center;gap:10px;">
+          <div style="width:16px;height:16px;border-radius:3px;background:#D8D5CC;border:1px solid #C8C4B8;flex-shrink:0;" id="legendaS2Cor"></div>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">S2 · Árvore</div><div style="font-size:11px;color:var(--text3);">09–15/12 · verde</div></div>
+        </div>
+        <div id="legendaS3" style="display:flex;align-items:center;gap:10px;">
+          <div style="width:16px;height:16px;border-radius:3px;background:#D8D5CC;border:1px solid #C8C4B8;flex-shrink:0;" id="legendaS3Cor"></div>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">S3 · Bolas</div><div style="font-size:11px;color:var(--text3);">16–22/12 · vermelho</div></div>
+        </div>
+        <div id="legendaS4" style="display:flex;align-items:center;gap:10px;">
+          <div style="width:16px;height:16px;border-radius:3px;background:#D8D5CC;border:1px solid #C8C4B8;flex-shrink:0;" id="legendaS4Cor"></div>
+          <div><div style="font-size:12px;font-weight:600;color:var(--text);">S4 · Estrela</div><div style="font-size:11px;color:var(--text3);">23–31/12 · amarelo</div></div>
+        </div>
+        <div style="margin-top:8px;padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Bônus total</div>
+          <div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--green);" id="svgTotalPremio">R$ 0</div>
+          <div style="font-size:11px;color:var(--text3);">cada uma · máx R$ 400</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- CHART -->
   <div class="section-title">Evolução Diária — Dezembro 2026</div>
   <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;">
@@ -522,6 +720,8 @@ function calcular() {
   renderNeededGrid(geral, diasRestantesGeral);
   renderStefaniCards(stefani, diasUteisRestantesStefani, geral, ticketStefani, pedidosStefani);
   renderSummary(geral, diasRestantesGeral);
+  renderArvore(diaAtual);
+  pintarArvoreSVG();
 }
 
 function renderMetaCardsGeral(geral, diasRestantes, ticketGeral, pedidosGeral) {
@@ -670,6 +870,217 @@ function renderSummary(geral, diasRestantes) {
   detail.textContent   = detailText   || 'Preencha os campos acima e clique em Atualizar.';
 }
 
+// ── ÁRVORE DE NATAL ────────────────────────────────────────────────
+const ARVORE_SEMANAS = [
+  { label: 'S1', periodo: '01 a 08/12', emoji: '🪵', cor: 'Tronco → marrom',
+    metas: [8500, 8700, 8900] },
+  { label: 'S2', periodo: '09 a 15/12', emoji: '🌲', cor: 'Árvore → verde',
+    metas: [11800, 12100, 12400] },
+  { label: 'S3', periodo: '16 a 22/12', emoji: '🔴', cor: 'Bolas → vermelho',
+    metas: [15800, 16100, 16600] },
+  { label: 'S4', periodo: '23 a 31/12', emoji: '⭐', cor: 'Estrela → amarelo',
+    metas: [17400, 17800, 18300] },
+];
+// Realizado por semana — preenchido via planilha ou manual
+let arvoreRealizado = [0, 0, 0, 0];
+
+function getSemanaAtual(dia) {
+  if (dia <= 8)  return 0;
+  if (dia <= 15) return 1;
+  if (dia <= 22) return 2;
+  return 3;
+}
+
+function renderArvore(dia) {
+  const semanaAtual = getSemanaAtual(dia);
+  const container   = document.getElementById('arvoreSemanas');
+  if (!container) return;
+  let totalPremio = 0;
+  const bolinhas = [];
+
+  container.innerHTML = ARVORE_SEMANAS.map((s, i) => {
+    const realizado  = arvoreRealizado[i] || 0;
+    const isFutura   = i > semanaAtual;
+    const isAtual    = i === semanaAtual;
+    const [m1, m2, m3] = s.metas;
+    const atingiuN3  = realizado >= m3;
+    const atingiuN1  = realizado >= m1;
+    let premio = 0, bgClass = 'futura', premioClass = 'pf', premioText = '—';
+    if (!isFutura && realizado > 0) {
+      if (atingiuN3)       { premio = 100; bgClass = 'atingida-3'; premioClass = 'p100'; premioText = '+R$ 100 🎉'; }
+      else if (atingiuN1)  { premio = 50;  bgClass = 'atingida-1'; premioClass = 'p50';  premioText = '+R$ 50 ✓'; }
+      else                 { premio = 0;   bgClass = 'nao-atingida'; premioClass = 'p0'; premioText = 'R$ 0 ✗'; }
+    } else if (isFutura) {
+      premioText = 'Aguardando';
+    } else {
+      premioText = 'Sem dados';
+    }
+    if (!isFutura && realizado > 0) {
+      totalPremio += premio;
+      bolinhas.push(atingiuN3 ? 'earned' : atingiuN1 ? 'half' : 'miss');
+    } else {
+      bolinhas.push('future');
+    }
+    const faltaN3 = Math.max(0, m3 - realizado);
+    return `
+    <div class="arvore-semana ${bgClass}">
+      <div class="arvore-emoji">${s.emoji}</div>
+      <div class="arvore-semana-label">${s.label}${isAtual ? ' · Semana atual' : ''}</div>
+      <div class="arvore-periodo">${s.periodo} · ${s.cor}</div>
+      <div class="arvore-realizado">${realizado > 0 ? fmt(realizado) : '—'}</div>
+      <div class="arvore-metas">
+        <div class="arvore-meta-row ${realizado >= m1 ? 'ok' : 'miss'}">
+          <span class="label">Nível 1</span><span class="val">${fmt(m1)} ${realizado >= m1 ? '✓' : ''}</span>
+        </div>
+        <div class="arvore-meta-row ${realizado >= m2 ? 'ok' : 'miss'}">
+          <span class="label">Nível 2</span><span class="val">${fmt(m2)} ${realizado >= m2 ? '✓' : ''}</span>
+        </div>
+        <div class="arvore-meta-row ${atingiuN3 ? 'ok' : 'miss'}">
+          <span class="label">Nível 3</span><span class="val">${fmt(m3)} ${atingiuN3 ? '✓' : (realizado > 0 && !isFutura ? '← faltam ' + fmt(faltaN3) : '')}</span>
+        </div>
+      </div>
+      <span class="arvore-premio ${premioClass}">${premioText}</span>
+    </div>`;
+  }).join('');
+
+  // total e bolinhas
+  const totalEl = document.getElementById('arvoreTotal');
+  if (totalEl) {
+    totalEl.textContent = 'R$ ' + totalPremio;
+    totalEl.style.color = totalPremio >= 300 ? 'var(--green)' : totalPremio >= 100 ? 'var(--amber)' : 'var(--text3)';
+  }
+  const bolEl = document.getElementById('arvoreBolinhas');
+  if (bolEl) {
+    bolEl.innerHTML = bolinhas.map(b => {
+      const cls = b === 'earned' ? 'earned' : b === 'half' ? 'half' : '';
+      return `<div class="arvore-bolinha ${cls}" title="${b === 'earned' ? '+R$100' : b === 'half' ? '+R$50' : b === 'miss' ? 'R$0' : 'Aguardando'}"></div>`;
+    }).join('');
+  }
+}
+// ── ÁRVORE SVG VISUAL ─────────────────────────────────────────────
+const CORES_CERTAS  = ['#8B5E3C','#2D7A3A','#C0392B','#F0C030'];  // marrom, verde, vermelho, amarelo
+const CORES_ERRADAS = ['#7B2FBE','#1A6BB5','#E67E22','#16A085','#8E44AD','#2980B9'];
+
+function corErrada(semanaIdx) {
+  // cor aleatória mas determinística (seed = semanaIdx)
+  return CORES_ERRADAS[(semanaIdx * 3 + 2) % CORES_ERRADAS.length];
+}
+
+function pintarArvoreSVG() {
+  const semanas = ARVORE_SEMANAS;
+
+  // Mapeamento: cada semana → quais elementos SVG pintar + legenda
+  const mapa = [
+    { // S1 — tronco
+      fills: ['svgTroncoFill'],
+      labels: ['svgTroncoLabel'],
+      strokes: [],
+      legenda: 'legendaS1Cor',
+      corCerta: CORES_CERTAS[0],
+    },
+    { // S2 — toda a copa (3 camadas + neve)
+      fills: ['svgCopaFill','svgSaia2Fill','svgPontaFill'],
+      neves: ['svgCopaNeve','svgSaia2Neve','svgPontaNeve'],
+      labels: [],
+      legenda: 'legendaS2Cor',
+      corCerta: CORES_CERTAS[1],
+    },
+    { // S3 — bolas
+      fills: ['svgBola1','svgBola2','svgBola3','svgBola4','svgBola5','svgBola6','svgBola7','svgBola8','svgBola9'],
+      labels: [],
+      legenda: 'legendaS3Cor',
+      corCerta: CORES_CERTAS[2],
+    },
+    { // S4 — estrela + brilhinhos
+      fills: ['svgEstrelaFill'],
+      brilhos: ['svgBrilho1','svgBrilho2','svgBrilho3'],
+      labels: [],
+      legenda: 'legendaS4Cor',
+      corCerta: CORES_CERTAS[3],
+    },
+  ];
+
+  let totalPremio = 0;
+  let todasN3 = true;
+
+  semanas.forEach((s, i) => {
+    const realizado = arvoreRealizado[i] || 0;
+    const [m1,,m3] = s.metas;
+    const atingiuN3 = realizado >= m3;
+    const atingiuN1 = realizado >= m1;
+    const isFutura  = realizado === 0;
+    const m = mapa[i];
+
+    let cor, strokeCor, labelCor, animacao = false;
+
+    if (isFutura) {
+      cor = 'none'; strokeCor = '#D8D5CC'; labelCor = '#C8C4B8';
+      todasN3 = false;
+    } else if (atingiuN3) {
+      cor = m.corCerta; strokeCor = m.corCerta; labelCor = '#fff';
+      animacao = true;
+      totalPremio += 100;
+    } else if (atingiuN1) {
+      cor = corErrada(i); strokeCor = corErrada(i); labelCor = '#fff';
+      totalPremio += 50;
+      todasN3 = false;
+    } else {
+      cor = '#C8C4B8'; strokeCor = '#B0ADA6'; labelCor = '#fff';
+      todasN3 = false;
+    }
+
+    m.fills.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute('fill', cor);
+      el.setAttribute('stroke', strokeCor);
+      el.setAttribute('stroke-width', isFutura ? '1.5' : '2.2');
+      if (animacao) { el.style.animation = ''; void el.offsetWidth; el.style.animation = 'popIn 0.6s ease both'; }
+    });
+    // neve: sempre branca quando copa pintada
+    if (m.neves) m.neves.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.setAttribute('stroke', isFutura ? '#E8E5DE' : 'rgba(255,255,255,0.55)');
+        el.setAttribute('stroke-width', isFutura ? '3' : '4');
+      }
+    });
+    // brilhinhos da estrela
+    if (m.brilhos) m.brilhos.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('stroke', isFutura ? '#D8D5CC' : (atingiuN3 ? '#FFE066' : atingiuN1 ? corErrada(i) : '#B0ADA6'));
+    });
+    m.labels && m.labels.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('fill', labelCor);
+    });
+    // legenda
+    const leg = document.getElementById(m.legenda);
+    if (leg) {
+      leg.style.background = isFutura ? '#D8D5CC' : (atingiuN3 ? m.corCerta : atingiuN1 ? corErrada(i) : '#B0ADA6');
+      leg.style.border = '1px solid ' + (isFutura ? '#C8C4B8' : 'transparent');
+    }
+  });
+
+  // neve e estrela extra
+  const neve = document.getElementById('svgNeve');
+  if (neve) neve.setAttribute('fill', '#F5F3EE');
+
+  // brilho quando tudo N3
+  const brilho = document.getElementById('svgBrilho');
+  if (brilho) brilho.style.display = todasN3 ? 'block' : 'none';
+
+  // total
+  const totEl = document.getElementById('svgTotalPremio');
+  if (totEl) {
+    totEl.textContent = 'R$ ' + totalPremio;
+    totEl.style.color = totalPremio >= 300 ? 'var(--green)' : totalPremio >= 100 ? 'var(--amber)' : 'var(--text3)';
+  }
+}
+// ── fim ÁRVORE SVG ─────────────────────────────────────────────────
+
+// ── fim ÁRVORE ────────────────────────────────────────────────────
+
 const STORAGE_KEY = 'usemarine_metas_dezembro2026';
 function getState() {
   return {
@@ -678,7 +1089,8 @@ function getState() {
     pedidos_geral:   parseInt(document.getElementById('inputPedidosGeral').value) || 0,
     receita_stefani: parseFloat(document.getElementById('inputStefani').value) || 0,
     pedidos_stefani: parseInt(document.getElementById('inputPedidosStefani').value) || 0,
-    feriados:        parseInt(document.getElementById('inputFeriados').value) || 0
+    feriados:        parseInt(document.getElementById('inputFeriados').value) || 0,
+    arvore:          arvoreRealizado
   };
 }
 function applyState(s) {
@@ -688,6 +1100,7 @@ function applyState(s) {
   if (s.pedidos_stefani != null) document.getElementById('inputPedidosStefani').value = s.pedidos_stefani;
   if (s.feriados        != null) document.getElementById('inputFeriados').value = s.feriados;
   if (s.dia             != null) diaAtual = Math.max(1, Math.min(31, parseInt(s.dia)));
+  if (s.arvore          != null && Array.isArray(s.arvore)) arvoreRealizado = s.arvore.map(v => parseFloat(v) || 0);
 }
 function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getState())); } catch(e) {} }
 function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) applyState(JSON.parse(raw)); } catch(e) {} }
@@ -761,6 +1174,13 @@ async function carregarDoCSV() {
                receita_stefani: parseFloat(acumS.toFixed(2)), pedidos_stefani: acumPS,
                feriados: d.feriados, atualizado_em: d.atualizado_em };
     });
+    // Calcular receita por semana para a árvore (soma dos dias de cada semana)
+    const ranges = [[1,8],[9,15],[16,22],[23,31]];
+    arvoreRealizado = ranges.map(([ini, fim]) => {
+      const diasSemana = rawDias.filter(d => d.dia >= ini && d.dia <= fim);
+      return parseFloat((diasSemana.reduce((s, d) => s + (d.receita_geral || 0), 0)).toFixed(2));
+    });
+
     const last = historicoData[historicoData.length - 1];
     applyState(last); saveState(); calcular(); renderChart(chartAtivo);
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
