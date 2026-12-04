@@ -272,7 +272,6 @@
     <div class="page-sub">Acompanhamento diário · Atualizado manualmente · 31 dias no mês</div>
   </div>
 
-  <!-- Feriados alert -->
   <div class="holiday-note">
     ⚠️ <strong>Feriados em dezembro:</strong> Dia 8 (feriado local) e Dia 25 (Natal) — sem atendimento Stéfani. Dias 24 e 31 são meio período, mas com atendimento.
   </div>
@@ -406,7 +405,7 @@
   <div class="section-title">Metas Gerais do Site</div>
   <div class="meta-cards" id="metaCardsGeral"></div>
 
-  <!-- NEEDED PER DAY -->
+  <!-- NEEDED GRID -->
   <div class="rhythm-card">
     <div class="panel-header">📅 Necessário por dia restante para atingir cada meta</div>
     <div class="needed-grid" id="neededGrid"></div>
@@ -452,7 +451,6 @@
 </div>
 
 <script>
-// ── Constantes ────────────────────────────────────────────────
 const METAS_GERAL = [
   { tier: 'bronze', label: '🥉 Nível 1', target: 53604, commission: 0.025, commLabel: '2,5%' },
   { tier: 'silver', label: '🥈 Nível 2', target: 54677, commission: 0.0275, commLabel: '2,75%' },
@@ -461,61 +459,35 @@ const METAS_GERAL = [
 
 const STEFANI_RATIO = 0.30;
 const DIAS_MES = 31;
-
-// Dezembro 2026 começa numa TERÇA
-const DIA_SEMANA_INICIO = 2; // 0=dom,1=seg,2=ter,3=qua,4=qui,5=sex,6=sáb
-
+const DIA_SEMANA_INICIO = 2; // Dezembro 2026 começa na Terça
 const NOMES_DIA_FULL = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 
-// Estado
 let diaAtual = new Date().getDate();
 const hoje = new Date();
 if (hoje.getMonth() !== 11 || hoje.getFullYear() !== 2026) diaAtual = 1;
 if (diaAtual > 31) diaAtual = 31;
 
-function getDiaSemana(dia) {
-  return (DIA_SEMANA_INICIO + dia - 1) % 7;
-}
+function getDiaSemana(dia) { return (DIA_SEMANA_INICIO + dia - 1) % 7; }
 
-// Dias sem atendimento Stéfani: 8 (feriado local) e 25 (Natal)
-// 24 e 31 são meio período MAS TÊM atendimento — não descontar
 const FERIADOS_FIXOS = [8, 25];
-
 function isFeriadoFixo(dia) { return FERIADOS_FIXOS.includes(dia); }
+function isUtilStefani(dia) { const ds = getDiaSemana(dia); return ds >= 1 && ds <= 6 && !isFeriadoFixo(dia); }
 
-function isUtilStefani(dia) {
-  const ds = getDiaSemana(dia);
-  return ds >= 1 && ds <= 6 && !isFeriadoFixo(dia);
-}
-
-function contarDiasUteisStefaniRestantes(diaAtual, feriadosExtraDesc) {
+function contarDiasUteisStefaniRestantes(diaAtual, feriadosExtra) {
   let count = 0;
-  for (let d = diaAtual; d <= DIAS_MES; d++) {
-    if (isUtilStefani(d)) count++;
-  }
-  return Math.max(0, count - feriadosExtraDesc);
+  for (let d = diaAtual; d <= DIAS_MES; d++) { if (isUtilStefani(d)) count++; }
+  return Math.max(0, count - feriadosExtra);
 }
+function contarDiasRestantesGeral(diaAtual) { return DIAS_MES - diaAtual + 1; }
 
-function contarDiasRestantesGeral(diaAtual) {
-  return DIAS_MES - diaAtual + 1;
-}
-
-function fmt(v) {
-  return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
+function fmt(v) { return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function fmtK(v) {
   if (v >= 1000) return 'R$ ' + (v/1000).toFixed(1).replace('.', ',') + 'k';
   return fmt(v);
 }
-function pct(parte, total) {
-  if (!total) return 0;
-  return Math.min(100, Math.round((parte / total) * 100));
-}
+function pct(parte, total) { if (!total) return 0; return Math.min(100, Math.round((parte / total) * 100)); }
 
-function mudaDia(delta) {
-  diaAtual = Math.max(1, Math.min(31, diaAtual + delta));
-  saveState(); calcular();
-}
+function mudaDia(delta) { diaAtual = Math.max(1, Math.min(31, diaAtual + delta)); saveState(); calcular(); }
 
 function calcular() {
   const geral          = parseFloat(document.getElementById('inputGeral').value) || 0;
@@ -529,10 +501,8 @@ function calcular() {
 
   document.getElementById('diaNum').textContent  = diaAtual;
   document.getElementById('diaNome').textContent = NOMES_DIA_FULL[getDiaSemana(diaAtual)];
-
   document.getElementById('ticketGeralDisplay').textContent   = ticketGeral   > 0 ? fmt(ticketGeral)   : '—';
   document.getElementById('ticketStefaniDisplay').textContent = ticketStefani > 0 ? fmt(ticketStefani) : '—';
-
   document.getElementById('tmGeralStrip').textContent       = ticketGeral   > 0 ? fmt(ticketGeral)   : '—';
   document.getElementById('tmGeralPedidos').textContent     = pedidosGeral  > 0 ? pedidosGeral  + ' pedidos' : '— pedidos';
   document.getElementById('tmStefaniStrip').textContent     = ticketStefani > 0 ? fmt(ticketStefani) : '—';
@@ -562,46 +532,26 @@ function renderMetaCardsGeral(geral, diasRestantes, ticketGeral, pedidosGeral) {
     const comissaoAtual = atingiu ? geral * m.commission : 0;
     const comissaoMeta  = m.target * m.commission;
     const necessarioPorDia = diasRestantes > 0 ? falta / diasRestantes : 0;
-
     let badgeClass = 'badge-warn', badgeText = '⏳ Em andamento';
     if (atingiu)                                     { badgeClass = 'badge-done'; badgeText = '✓ Atingida!'; }
     else if (progresso >= 70)                        { badgeClass = 'badge-ok';   badgeText = '↑ No ritmo'; }
     else if (progresso < 40 && diasRestantes < 15)   { badgeClass = 'badge-no';   badgeText = '↓ Em risco'; }
-
     return `
     <div class="meta-card ${m.tier}">
       <div class="meta-top">
-        <div class="meta-tier">
-          <span class="tier-label">${m.label}</span>
-          <span class="tier-pct">${progresso}%</span>
-        </div>
+        <div class="meta-tier"><span class="tier-label">${m.label}</span><span class="tier-pct">${progresso}%</span></div>
         <div class="meta-target">${fmt(m.target)}</div>
         <div class="meta-commission">Comissão ${m.commLabel} → ${fmt(comissaoMeta)}</div>
       </div>
       <div class="progress-wrap">
         <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${progresso}%"></div></div>
-        <div class="progress-labels">
-          <span>${fmt(geral)} acumulado</span>
-          <span>${fmt(falta)} restante</span>
-        </div>
+        <div class="progress-labels"><span>${fmt(geral)} acumulado</span><span>${fmt(falta)} restante</span></div>
       </div>
       <div class="meta-stats">
-        <div class="stat-row">
-          <span class="stat-label">Ticket médio</span>
-          <span class="stat-value">${ticketGeral > 0 ? fmt(ticketGeral) + ' · ' + pedidosGeral + ' ped.' : '—'}</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-label">Falta</span>
-          <span class="stat-value ${atingiu ? 'good' : ''}">${atingiu ? '✓ Atingida' : fmt(falta)}</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-label">Meta/dia restante</span>
-          <span class="stat-value ${atingiu ? 'good' : 'warn'}">${atingiu ? '—' : fmtK(necessarioPorDia)}</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-label">Comissão projetada</span>
-          <span class="stat-value ${atingiu ? 'good' : ''}">${atingiu ? '<strong>' + fmt(comissaoAtual) + '</strong>' : fmt(comissaoMeta)}</span>
-        </div>
+        <div class="stat-row"><span class="stat-label">Ticket médio</span><span class="stat-value">${ticketGeral > 0 ? fmt(ticketGeral) + ' · ' + pedidosGeral + ' ped.' : '—'}</span></div>
+        <div class="stat-row"><span class="stat-label">Falta</span><span class="stat-value ${atingiu ? 'good' : ''}">${atingiu ? '✓ Atingida' : fmt(falta)}</span></div>
+        <div class="stat-row"><span class="stat-label">Meta/dia restante</span><span class="stat-value ${atingiu ? 'good' : 'warn'}">${atingiu ? '—' : fmtK(necessarioPorDia)}</span></div>
+        <div class="stat-row"><span class="stat-label">Comissão projetada</span><span class="stat-value ${atingiu ? 'good' : ''}">${atingiu ? '<strong>' + fmt(comissaoAtual) + '</strong>' : fmt(comissaoMeta)}</span></div>
         <span class="on-track-badge ${badgeClass}">${badgeText}</span>
       </div>
     </div>`;
@@ -619,7 +569,6 @@ function renderProjecao(geral, stefani, diaAtual, diasRestantesGeral) {
   const projGeral    = mediaGeral   * DIAS_MES;
   const mediaStefani = stefani / diaAtual;
   const projStefani  = mediaStefani * DIAS_MES;
-
   function card(label, proj, media, meta) {
     const cor = proj >= meta ? 'var(--green)' : proj >= meta*0.85 ? 'var(--amber)' : 'var(--red)';
     return `<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;">
@@ -640,8 +589,8 @@ function renderNeededGrid(geral, diasRestantes) {
     return `
     <div class="needed-cell ${m.tier}">
       <div class="needed-label">${m.label.replace(/🥉|🥈|🥇/g,'').trim()}</div>
-      <div class="needed-value">${atingiu ? '✓' : fmtK(porDia)}</div>
-      <div class="needed-sub">${atingiu ? 'Meta atingida!' : `por dia · ${diasRestantes} dias restantes`}</div>
+      <div class="needed-value">${atingiu ? '✓' : fmt(porDia)}</div>
+      <div class="needed-sub">${atingiu ? 'Meta atingida!' : `por dia · faltam ${fmt(falta)} · ${diasRestantes} dias`}</div>
     </div>`;
   }).join('');
 }
@@ -655,12 +604,10 @@ function renderStefaniCards(stefani, diasUteisRestantes, geral, ticketStefani, p
     const porDia      = diasUteisRestantes > 0 ? falta / diasUteisRestantes : 0;
     const comissaoMeta  = metaStefani * m.commission;
     const comissaoAtual = atingiu ? stefani * m.commission : 0;
-
     let badgeClass = 'badge-warn', badgeText = '⏳ Em andamento';
     if (atingiu)                                          { badgeClass = 'badge-done'; badgeText = '✓ Atingida!'; }
     else if (progresso >= 70)                             { badgeClass = 'badge-ok';   badgeText = '↑ No ritmo'; }
     else if (progresso < 35 && diasUteisRestantes < 10)  { badgeClass = 'badge-no';   badgeText = '↓ Em risco'; }
-
     return `
     <div class="stefani-card ${m.tier}">
       <div class="stefani-header">
@@ -675,8 +622,8 @@ function renderStefaniCards(stefani, diasUteisRestantes, geral, ticketStefani, p
       <div class="stefani-stats">
         <div class="stat-row"><span class="stat-label">Acumulado</span><span class="stat-value">${fmt(stefani)}</span></div>
         <div class="stat-row"><span class="stat-label">Ticket médio</span><span class="stat-value">${ticketStefani > 0 ? fmt(ticketStefani) + ' · ' + pedidosStefani + ' ped.' : '—'}</span></div>
-        <div class="stat-row"><span class="stat-label">Falta</span><span class="stat-value ${atingiu ? 'good' : ''}">${atingiu ? '✓' : fmt(falta)}</span></div>
-        <div class="stat-row"><span class="stat-label">Por dia útil</span><span class="stat-value ${atingiu ? 'good' : 'warn'}">${atingiu ? '—' : fmtK(porDia)}</span></div>
+        <div class="stat-row"><span class="stat-label">Falta</span><span class="stat-value ${atingiu ? 'good' : 'warn'}">${atingiu ? '✓' : fmt(falta)}</span></div>
+        <div class="stat-row"><span class="stat-label">Por dia útil</span><span class="stat-value" style="color:var(--text3);font-weight:400">${atingiu ? '—' : fmtK(porDia)}</span></div>
         <div class="stat-row"><span class="stat-label">Comissão ${m.commLabel}</span><span class="stat-value ${atingiu ? 'good' : ''}">${atingiu ? fmt(comissaoAtual) : fmt(comissaoMeta)}</span></div>
         <span class="on-track-badge ${badgeClass}" style="margin-top:4px">${badgeText}</span>
       </div>
@@ -689,17 +636,13 @@ function renderSummary(geral, diasRestantes) {
   const progBronze = pct(geral, m0.target);
   const faltaBronze = Math.max(0, m0.target - geral);
   const porDia  = diasRestantes > 0 ? faltaBronze / diasRestantes : 0;
-
   const icon     = document.getElementById('summaryIcon');
   const headline = document.getElementById('summaryHeadline');
   const detail   = document.getElementById('summaryDetail');
-
   const atingiuN3 = geral >= METAS_GERAL[2].target;
   const atingiuN2 = geral >= METAS_GERAL[1].target;
   const atingiuN1 = geral >= METAS_GERAL[0].target;
-
   let iconEmoji = '📊', iconClass = 'ok', headlineText = '', detailText = '';
-
   if (atingiuN3) {
     iconEmoji = '🥇'; iconClass = 'ok';
     headlineText = 'Nível 3 atingido! Parabéns à equipe.';
@@ -721,19 +664,16 @@ function renderSummary(geral, diasRestantes) {
     headlineText = `Atenção: ${progBronze}% do Nível 1 acumulado.`;
     detailText   = `Faltam ${fmt(faltaBronze)} · Necessário: ${fmtK(porDia)}/dia nos ${diasRestantes} dias restantes`;
   }
-
   icon.textContent  = iconEmoji;
   icon.className    = `summary-icon ${iconClass}`;
   headline.textContent = headlineText || 'Informe os valores para ver o status.';
   detail.textContent   = detailText   || 'Preencha os campos acima e clique em Atualizar.';
 }
 
-// ── localStorage ──────────────────────────────────────────────
 const STORAGE_KEY = 'usemarine_metas_dezembro2026';
-
 function getState() {
   return {
-    dia:             diaAtual,
+    dia: diaAtual,
     receita_geral:   parseFloat(document.getElementById('inputGeral').value) || 0,
     pedidos_geral:   parseInt(document.getElementById('inputPedidosGeral').value) || 0,
     receita_stefani: parseFloat(document.getElementById('inputStefani').value) || 0,
@@ -741,7 +681,6 @@ function getState() {
     feriados:        parseInt(document.getElementById('inputFeriados').value) || 0
   };
 }
-
 function applyState(s) {
   if (s.receita_geral   != null) document.getElementById('inputGeral').value = s.receita_geral;
   if (s.pedidos_geral   != null) document.getElementById('inputPedidosGeral').value = s.pedidos_geral;
@@ -750,13 +689,8 @@ function applyState(s) {
   if (s.feriados        != null) document.getElementById('inputFeriados').value = s.feriados;
   if (s.dia             != null) diaAtual = Math.max(1, Math.min(31, parseInt(s.dia)));
 }
-
-function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getState())); } catch(e) {}
-}
-function loadState() {
-  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) applyState(JSON.parse(raw)); } catch(e) {}
-}
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getState())); } catch(e) {} }
+function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) applyState(JSON.parse(raw)); } catch(e) {} }
 
 function saveApiKey() {
   const key = document.getElementById('aiApiKey').value.trim();
@@ -764,18 +698,13 @@ function saveApiKey() {
   updateApiDot(key);
 }
 function loadApiKey() {
-  try {
-    const key = localStorage.getItem('usemarine_apikey') || '';
-    if (key) { document.getElementById('aiApiKey').value = key; updateApiDot(key); }
-  } catch(e) {}
+  try { const key = localStorage.getItem('usemarine_apikey') || ''; if (key) { document.getElementById('aiApiKey').value = key; updateApiDot(key); } } catch(e) {}
 }
 function updateApiDot(key) {
   document.getElementById('apiDot').style.background = key.startsWith('sk-ant-') ? 'var(--green)' : 'var(--border2)';
 }
 
-// ── Google Sheets CSV ─────────────────────────────────────────
 const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTtH3DdYyP3ZXFi_sQ0ANU2H8dC7rIl6Be3kHREjzutPS3t9XCae78v6PNLae5KgQd3PCARpBymRD2N/pub?gid=415579503&single=true&output=csv";
-
 let historicoData = [];
 let chartAtivo = 'receita';
 let tendenciaChartObj = null;
@@ -792,7 +721,6 @@ function parseCSV(text) {
     fields.push(cur.trim()); return fields;
   });
 }
-
 function parseBR(str) {
   if (!str) return null;
   const n = parseFloat(str.trim().replace(/\./g,'').replace(',','.'));
@@ -803,21 +731,13 @@ async function carregarDoCSV() {
   const status  = document.getElementById('sheetsStatus');
   const spinner = document.getElementById('csvSpinner');
   const btn     = document.getElementById('btnCarregar');
-
-  if (!CSV_URL) {
-    status.textContent = '⚠ Planilha de dezembro ainda não conectada. Use o preenchimento via IA ou os campos manuais.';
-    status.style.color = 'var(--amber)'; return;
-  }
-
   spinner.style.display = 'block'; btn.disabled = true; status.textContent = '';
-
   try {
     const resp = await fetch(CSV_URL + '&t=' + Date.now());
     if (!resp.ok) throw new Error('Erro HTTP ' + resp.status);
     const text = await resp.text();
     const lines = parseCSV(text);
     if (lines.length < 2) throw new Error('Planilha sem dados');
-
     const headers = lines[0].map(h => h.toLowerCase().trim().replace(/^"|"$/g,''));
     function rowToObj(row) {
       const r = row.map(v => v.replace(/^"|"$/g,''));
@@ -832,9 +752,7 @@ async function carregarDoCSV() {
         atualizado_em: v('atualizado_em') || null
       };
     }
-
     const rawDias = lines.slice(1).filter(r => r.some(c => c.trim() !== '')).map(rowToObj).filter(r => r.dia).sort((a,b) => a.dia - b.dia);
-
     let acumG = 0, acumPG = 0, acumS = 0, acumPS = 0;
     historicoData = rawDias.map(d => {
       acumG  += d.receita_geral   || 0; acumPG += d.pedidos_geral   || 0;
@@ -843,10 +761,8 @@ async function carregarDoCSV() {
                receita_stefani: parseFloat(acumS.toFixed(2)), pedidos_stefani: acumPS,
                feriados: d.feriados, atualizado_em: d.atualizado_em };
     });
-
     const last = historicoData[historicoData.length - 1];
     applyState(last); saveState(); calcular(); renderChart(chartAtivo);
-
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     status.textContent = '✓ ' + historicoData.length + ' dia(s) carregado(s) às ' + hora;
     status.style.color = 'var(--green)';
@@ -875,11 +791,9 @@ function renderChart(tipo) {
   const empty  = document.getElementById('chartEmpty');
   if (!historicoData.length) { empty.style.display = 'flex'; canvas.style.display = 'none'; return; }
   empty.style.display = 'none'; canvas.style.display = 'block';
-
   const labels = historicoData.map(d => 'Dia ' + d.dia);
   const t1 = METAS_GERAL[0].target, t2 = METAS_GERAL[1].target, t3 = METAS_GERAL[2].target;
   let datasets = [];
-
   if (tipo === 'receita') {
     datasets = [
       { label: 'Receita Geral', data: historicoData.map(d => d.receita_geral), borderColor: '#1A1916', backgroundColor: 'rgba(26,25,22,0.08)', tension: 0.3, fill: true, pointRadius: 4, pointBackgroundColor: '#1A1916' },
@@ -905,7 +819,6 @@ function renderChart(tipo) {
       { label: 'Pedidos Stéfani', data: historicoData.map(d => d.pedidos_stefani), borderColor: '#607080', backgroundColor: 'rgba(96,112,128,0.08)', tension: 0.3, fill: false, pointRadius: 4 },
     ];
   }
-
   if (tendenciaChartObj) tendenciaChartObj.destroy();
   tendenciaChartObj = new Chart(canvas, {
     type: 'line', data: { labels, datasets },
@@ -947,14 +860,11 @@ async function preencherViaIA() {
   const texto  = document.getElementById('aiPasteInput').value.trim();
   const btn    = document.getElementById('btnIA');
   const status = document.getElementById('aiStatus');
-
   if (!apiKey || !apiKey.startsWith('sk-ant-')) { status.textContent = '⚠ Informe a chave API Anthropic acima.'; status.style.color = 'var(--amber)'; return; }
   if (!texto) { status.textContent = '⚠ Cole os dados antes de preencher.'; status.style.color = 'var(--amber)'; return; }
-
   document.getElementById('iaSpinner').style.display = 'block';
   document.getElementById('iaBtnText').textContent   = 'Processando...';
   btn.disabled = true; status.textContent = '';
-
   const systemPrompt = `Você extrai dados de e-commerce de textos em qualquer formato e retorna SOMENTE um JSON válido, sem markdown, sem explicações.
 
 Campos obrigatórios (use null se não encontrar):
@@ -973,7 +883,6 @@ Regras:
 - Se o texto mencionar "atendimento", "Stéfani", "link", "cupom" — é receita_stefani
 - "Dia X" ou "dia atual: X" → campo dia
 - Retorne SOMENTE o JSON, sem mais nada`;
-
   try {
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -983,7 +892,6 @@ Regras:
     if (!resp.ok) { const e = await resp.json().catch(() => ({})); throw new Error(e.error?.message || 'Erro HTTP ' + resp.status); }
     const data   = await resp.json();
     const parsed = JSON.parse((data.content[0]?.text || '').replace(/```json|```/g,'').trim());
-
     let filled = 0;
     if (parsed.receita_geral   != null) { document.getElementById('inputGeral').value          = parsed.receita_geral;   filled++; }
     if (parsed.pedidos_geral   != null) { document.getElementById('inputPedidosGeral').value   = parsed.pedidos_geral;   filled++; }
@@ -991,10 +899,9 @@ Regras:
     if (parsed.pedidos_stefani != null) { document.getElementById('inputPedidosStefani').value = parsed.pedidos_stefani; filled++; }
     if (parsed.feriados        != null) { document.getElementById('inputFeriados').value       = parsed.feriados;        filled++; }
     if (parsed.dia             != null) { diaAtual = Math.max(1, Math.min(31, parseInt(parsed.dia))); }
-
     saveState(); calcular();
     document.getElementById('aiPasteInput').value = '';
-    status.textContent = '✓ ' + filled + ' campo(s) preenchido(s). Atualize a planilha para salvar.';
+    status.textContent = '✓ ' + filled + ' campo(s) preenchido(s).';
     status.style.color = 'var(--green)';
   } catch(err) {
     status.textContent = '✖ Erro: ' + err.message; status.style.color = 'var(--red)';
@@ -1007,7 +914,6 @@ Regras:
 
 function salvarEAtualizar() { saveState(); calcular(); }
 
-// ── Init ──────────────────────────────────────────────────────
 loadState(); loadApiKey(); calcular();
 </script>
 </body>
