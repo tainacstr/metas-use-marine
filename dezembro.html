@@ -927,30 +927,43 @@ function renderArvore(dia) {
     const diasRestSemana = isAtual ? Math.max(1, fimSemana - dia + 1) : (isFutura ? (fimSemana - [1,9,16,23][i] + 1) : 0);
     const porDiaSemana = diasRestSemana > 0 && faltaN3 > 0 ? faltaN3 / diasRestSemana : 0;
     const pintar = !atingiuN3 && (isAtual || isFutura);
+    // label do N3: só o valor, falta vai separado embaixo
+    const n3Label = atingiuN3 ? '✓' : fmt(m3);
+    const faltaLabel = (!atingiuN3 && realizado > 0 && !isFutura)
+      ? `<div style="font-size:10px;color:var(--red);margin-top:1px;">faltam ${fmt(faltaN3)}</div>` : '';
+
     return `
     <div class="arvore-semana ${bgClass}">
-      <div class="arvore-emoji">${s.emoji}</div>
-      <div class="arvore-semana-label">${s.label}${isAtual ? ' · Semana atual' : ''}</div>
-      <div class="arvore-periodo">${s.periodo} · ${s.cor}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span class="arvore-emoji" style="font-size:20px;margin:0;">${s.emoji}</span>
+        ${isAtual ? '<span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:10px;background:var(--accent-bg);color:var(--text2);">Atual</span>' : ''}
+      </div>
+      <div class="arvore-semana-label">${s.label}</div>
+      <div class="arvore-periodo">${s.periodo}</div>
+      <div class="arvore-periodo" style="margin-bottom:8px;">${s.cor}</div>
       <div class="arvore-realizado">${realizado > 0 ? fmt(realizado) : '—'}</div>
-      <div class="arvore-metas">
+      <div class="arvore-metas" style="margin-top:6px;">
         <div class="arvore-meta-row ${realizado >= m1 ? 'ok' : 'miss'}">
-          <span class="label">Nível 1</span><span class="val">${fmt(m1)} ${realizado >= m1 ? '✓' : ''}</span>
+          <span class="label">N1</span><span class="val">${fmtK(m1)} ${realizado >= m1 ? '✓' : ''}</span>
         </div>
         <div class="arvore-meta-row ${realizado >= m2 ? 'ok' : 'miss'}">
-          <span class="label">Nível 2</span><span class="val">${fmt(m2)} ${realizado >= m2 ? '✓' : ''}</span>
+          <span class="label">N2</span><span class="val">${fmtK(m2)} ${realizado >= m2 ? '✓' : ''}</span>
         </div>
         <div class="arvore-meta-row ${atingiuN3 ? 'ok' : 'miss'}">
-          <span class="label">Nível 3</span><span class="val">${fmt(m3)} ${atingiuN3 ? '✓' : (realizado > 0 && !isFutura ? '← faltam ' + fmt(faltaN3) : '')}</span>
+          <span class="label">N3</span><span class="val">${n3Label}</span>
         </div>
+        ${faltaLabel}
       </div>
+
       ${pintar && faltaN3 > 0 ? `
-      <div style="margin-top:8px;padding:7px 10px;background:rgba(255,255,255,0.6);border:1px solid var(--border);border-radius:6px;">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:3px;">🎨 p/ pintar da cor certa</div>
-        <div style="font-size:14px;font-weight:600;color:var(--text);">${fmt(porDiaSemana)}<span style="font-size:10px;font-weight:400;color:var(--text3);">/dia</span></div>
-        <div style="font-size:10px;color:var(--text3);">faltam ${fmt(faltaN3)} · ${diasRestSemana} dia${diasRestSemana > 1 ? 's' : ''}</div>
-      </div>` : atingiuN3 ? `<div style="margin-top:8px;font-size:12px;color:var(--green);font-weight:600;">🎨 Cor correta desbloqueada!</div>` : ''}
-      <span class="arvore-premio ${premioClass}" style="margin-top:6px;">${premioText}</span>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:4px;">🎨 p/ cor certa</div>
+        <div style="font-family:'DM Serif Display',serif;font-size:18px;color:var(--text);letter-spacing:-0.02em;line-height:1.1;">${fmt(porDiaSemana)}</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:1px;">/dia · ${diasRestSemana} dia${diasRestSemana > 1 ? 's' : ''}</div>
+      </div>` : atingiuN3 ? `
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--green);font-weight:600;">🎨 Cor certa desbloqueada!</div>` : ''}
+
+      <span class="arvore-premio ${premioClass}" style="margin-top:8px;">${premioText}</span>
     </div>`;
   }).join('');
 
